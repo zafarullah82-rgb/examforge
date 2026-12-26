@@ -308,6 +308,7 @@ body{font-family:var(--ui);height:100vh;height:100dvh;}
     <section id="st1" class="hm-panel" hidden>
       <h2>1. Choose your book</h2>
       <label class="hm-drop" for="pdf-file"><i class="fa-solid fa-file-pdf"></i><b id="pdf-name">Tap to choose a PDF</b><span id="pdf-info">The file is read on your device</span></label>
+      <button id="rm-book" class="pnl-btn btn-outline" onclick="removeBook()" hidden><i class="fa-solid fa-trash"></i> Remove saved book</button>
       <input type="file" id="pdf-file" accept="application/pdf,.pdf" hidden onchange="openPdf(this.files[0])">
       <div class="hm-grid"><label>From PDF page<input id="pg-from" class="inp" type="number" min="1" value="1"></label><label>To PDF page<input id="pg-to" class="inp" type="number" min="1" value="10"></label></div>
       <label class="hm-check"><input type="checkbox" id="as-image"> Read pages as pictures (for scanned books, Urdu or maths; 20 pages at most)</label>
@@ -384,6 +385,7 @@ body{font-family:var(--ui);height:100vh;height:100dvh;}
         <div style="width:44px;height:44px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:10px;display:flex;align-items:center;justify-content:center;margin:0 auto 9px;box-shadow:0 3px 10px rgba(37,99,235,.3)"><i class="fa-solid fa-cloud-arrow-up" style="font-size:18px;color:#fff"></i></div>
         <div style="font-size:13px;font-weight:700;margin-bottom:4px">Upload question bank</div><div style="font-size:10.5px;color:#2563eb;font-weight:600;margin-bottom:3px">Tap or drop an .xlsx file</div>
       </div>
+      <button id="rm-bank" class="pnl-btn btn-outline" style="display:none" onclick="removeBank()"><i class="fa-solid fa-trash"></i> Remove saved question bank</button>
       <div class="card" style="border-color:#c7d2fe;background:linear-gradient(135deg,#eef2ff,#f5f3ff)">
         <span class="lbl" style="color:#4338ca">Paper Model</span>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
@@ -604,7 +606,7 @@ const normalizeType=t=>{
 };
 
 document.getElementById('file-input').addEventListener('change',e=>{showLoading(true);const r=new FileReader();r.onload=ev=>{try{const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'}),raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);DB=raw.map((r,i)=>({id:i,Sub:r.Subject||'General',Unit:String(r.Unit||'1'),Topic:r.Topic||'General',Type:normalizeType(r.Type),Q:String(r.Question??''),Marks:r.Marks||1,Ans:r.Answer||'',Diff:r.Difficulty||r.Diff||'',A:r.OptionA||r['Option A']||r.A||'',B:r.OptionB||r['Option B']||r.B||'',C:r.OptionC||r['Option C']||r.C||'',D:r.OptionD||r['Option D']||r.D||'',Img:r.Image||r['Question Image']||r.Img||'',ImgA:r['Image A']||r.ImageA||r.ImgA||'',ImgB:r['Image B']||r.ImageB||r.ImgB||'',ImgC:r['Image C']||r.ImageC||r.ImgC||'',ImgD:r['Image D']||r.ImageD||r.ImgD||''}));bankReady();if(!DB.length)throw new Error('empty');toast(`${DB.length} questions loaded`,'ok');}catch(err){toast('Could not read that file. Check the columns in the Guide.','er',4500);}finally{showLoading(false);e.target.value='';}};r.readAsArrayBuffer(e.target.files[0]);});
-function bankReady(){document.getElementById('status-bar').innerHTML=`<i class="fa-solid fa-circle-check"></i> ${DB.length} questions loaded`;initAutoFilters();refreshManualFilters();const ms=document.getElementById('matrix-sub');ms.innerHTML='<option value="">-- Choose Subject --</option>';[...new Set(DB.map(x=>x.Sub))].forEach(s=>ms.innerHTML+=`<option value="${s}">${s}</option>`);const dl=document.getElementById('dl-sub');dl.innerHTML='';[...new Set(DB.map(x=>x.Sub))].forEach(s=>dl.innerHTML+=`<option value="${s}">`);syncEmpty();}
+function bankReady(){queueMicrotask(keepBank);document.getElementById('status-bar').innerHTML=`<i class="fa-solid fa-circle-check"></i> ${DB.length} questions loaded`;initAutoFilters();refreshManualFilters();const ms=document.getElementById('matrix-sub');ms.innerHTML='<option value="">-- Choose Subject --</option>';[...new Set(DB.map(x=>x.Sub))].forEach(s=>ms.innerHTML+=`<option value="${s}">${s}</option>`);const dl=document.getElementById('dl-sub');dl.innerHTML='';[...new Set(DB.map(x=>x.Sub))].forEach(s=>dl.innerHTML+=`<option value="${s}">`);syncEmpty();}
 
 const getUnique=(a,k)=>[...new Set(a.map(x=>x[k]))].filter(Boolean).sort(); 
 const getChecked=id=>Array.from(document.querySelectorAll(`#${id} input:checked`)).map(x=>x.value); 
@@ -1033,7 +1035,7 @@ const $id=i=>document.getElementById(i);
 function openHome(){$id('home').hidden=false;goStep(0);}
 function closeHome(){$id('home').hidden=true;requestAnimationFrame(fitPaperToStage);}
 function goStep(n){[0,1,2,3].forEach(i=>$id('st'+i).hidden=i!==n);$id('hm-steps').hidden=!n;[...$id('hm-steps').children].forEach((li,i)=>li.classList.toggle('on',i<n));if(n===2&&!$id('ai-key').value)$id('key-box').open=true;$id('home').scrollTop=0;}
-async function openPdf(file){
+async function openPdf(file,saved){
   if(!file)return;
   if(!window.pdfjsLib){toast('PDF reader did not load. Check your internet.','er',4000);return;}
   showLoading(true);
@@ -1042,6 +1044,7 @@ async function openPdf(file){
     PDF=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;
     $id('pdf-name').textContent=file.name;$id('pdf-info').textContent=PDF.numPages+' pages';
     $id('pg-from').value=1;$id('pg-to').value=Math.min(10,PDF.numPages);
+    if(saved)showSaved();else await keepBook(file);
   }catch(e){PDF=null;toast('Could not open this PDF. It may be damaged or locked.','er',4000);}
   showLoading(false);
 }
@@ -1122,6 +1125,19 @@ async function useQuestions(){
   applyStyle();refreshCurrentPaperView();closeHome();toast('Paper ready. Use Edit to change anything.','ok',4000);
 }
 window.addEventListener('load',()=>{$id('ai-key').addEventListener('input',e=>{try{localStorage.setItem('ef_ai_key',e.target.value.trim());}catch(x){}});try{$id('ai-key').value=localStorage.getItem('ef_ai_key')||'';}catch(e){}setTimeout(()=>{if(hasPaper())closeHome();});});
+/* ── keep the book and the question bank until the user removes them ── */
+function store(mode,fn){return new Promise((ok,no)=>{const o=indexedDB.open('examforge',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');o.onerror=()=>no(o.error);o.onsuccess=()=>{const db=o.result,t=db.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>{db.close();ok(r.result);};t.onabort=t.onerror=()=>{db.close();no(t.error);};};});}
+const keepItem=(k,v)=>store('readwrite',s=>s.put(v,k)),readItem=k=>store('readonly',s=>s.get(k)),dropItem=k=>store('readwrite',s=>s.delete(k));
+function showSaved(){$id('rm-book').hidden=!PDF;$id('rm-bank').style.display=DB.length?'':'none';}
+async function keepBank(){showSaved();if(!DB.length||DB.every(q=>SAMPLE.some(r=>r[1]===q.Q)))return;try{await keepItem('bank',DB);}catch(e){toast('Could not keep the question bank. Phone storage may be full.','wn',4000);}}
+async function keepBook(file){showSaved();try{await keepItem('book',{name:file.name,blob:file});navigator.storage?.persist?.();}catch(e){toast('The book is open, but could not be kept for next time.','wn',4000);}}
+async function removeBook(){if(!await ask('Remove the saved book from this phone?'))return;await dropItem('book');PDF=null;$id('pdf-file').value='';$id('pdf-name').textContent='Tap to choose a PDF';$id('pdf-info').textContent='The file is read on your device';showSaved();}
+async function removeBank(){if(!await ask('Remove the saved question bank from this phone? Your Excel file is not deleted.'))return;await dropItem('bank');DB=[];manualState.selected.clear();manualState.filtered=[];['auto-sub','auto-unit','auto-topic','man-sub','man-unit','man-topic','manual-list'].forEach(i=>$id(i).innerHTML='');$id('matrix-sub').innerHTML='<option value="">-- Choose Subject --</option>';renderMatrix();$id('sel-count').innerText='0';$id('status-bar').textContent='Upload an Excel file to begin';showSaved();syncEmpty();}
+window.addEventListener('load',()=>setTimeout(async()=>{
+  try{const bank=await readItem('bank');if(bank?.length&&!DB.length){DB=bank;bankReady();}}catch(e){}
+  try{const b=await readItem('book');if(b&&!PDF)await openPdf(new File([b.blob],b.name,{type:'application/pdf'}),true);}catch(e){}
+  showSaved();
+}));
 
 /* ── app support ── */
 const HDR=['h-school','h-exam','h-syllabus','h-time','h-marks'];
