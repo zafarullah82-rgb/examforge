@@ -671,7 +671,7 @@ const getUniquePool=a=>{let u=[],s=new Set();a.forEach(q=>{let t=String(q.Q||'')
 function generateFromMatrix(){const su=document.getElementById('matrix-sub').value;if(!su)return;showLoading(true);lastGenMode='matrix';setTimeout(()=>{let mq=[],sh=[],lg=[];const r=DB.filter(q=>q.Sub===su);document.querySelectorAll('.bp-row').forEach(ro=>{const u=ro.dataset.unit,t=ro.dataset.topic,mi=ro.querySelector('.mat-mcq'),si=ro.querySelector('.mat-sht'),li=ro.querySelector('.mat-lng'),nm=mi?(parseInt(mi.value)||0):0,ns=si?(parseInt(si.value)||0):0,nl=li?(parseInt(li.value)||0):0;const p=r.filter(q=>q.Unit===u&&q.Topic===t);if(nm>0)mq.push(...getUniquePool(p.filter(q=>q.Type=='MCQ')).sort(()=>.5-Math.random()).slice(0,nm));if(ns>0)sh.push(...getUniquePool(p.filter(q=>q.Type=='Short')).sort(()=>.5-Math.random()).slice(0,ns));if(nl>0)lg.push(...getUniquePool(p.filter(q=>q.Type=='Long')).sort(()=>.5-Math.random()).slice(0,nl*2));});if(mq.length+sh.length+lg.length===0){toast('Enter quantities','wn');showLoading(false);return;}currentPaperData={mcq:mq,short:sh,long:lg,notes:[]};renderPaper(currentPaperData);showLoading(false);toast('Generated','ok');},300);}
 function generateNotes(){showLoading(true);lastGenMode='notes';setTimeout(()=>{const s=getChecked('auto-sub'),u=getChecked('auto-unit'),t=getChecked('auto-topic');if(!s.length){toast('Select Subject','wn');showLoading(false);return;}let p=DB.filter(q=>s.includes(q.Sub)&&(u.length?u.includes(q.Unit):true)&&(t.length?t.includes(q.Topic):true));const a=getUniquePool(p);if(!a.length){toast('No qs','wn');showLoading(false);return;}currentPaperData={mcq:[],short:[],long:[],notes:a};renderPaper(currentPaperData);document.getElementById('answer-key-container').innerHTML='';showLoading(false);toast(`Notes generated`,'ok');},200);}
 async function refreshPaper(){if(!lastGenMode){toast('Generate first!','wn');return;}if(await ask("Replace this with a newly generated paper? Your edits will be lost.")){if((lastGenMode||'').startsWith('model_'))generatePaperModel();else if(lastGenMode==='matrix')generateFromMatrix();else if(lastGenMode==='auto')generatePaper('auto');else if(lastGenMode==='notes')generateNotes();else if(lastGenMode==='manual')generatePaper('manual');}}
-async function addCustomSection(){const t=await ask("Section title",{input:"New Section"});if(t){customSections.push({id:"cust-"+Date.now(),title:t,qs:[]});refreshCurrentPaperView();updateTargetSelect();toast(`Section added`,'ok',2000);}} async function removeCustomSection(id){if(await ask("Delete this section?")){customSections=customSections.filter(s=>s.id!==id);refreshCurrentPaperView();updateTargetSelect();}} function updateTargetSelect(){const s=document.getElementById('target-section');s.innerHTML='<option value="auto">Auto</option>';customSections.forEach(x=>s.innerHTML+=`<option value="${x.id}">${x.title}</option>`);} async function resetPaper(){if(await ask("Start a new paper? The current one will be cleared.")){document.getElementById('questions-container').innerHTML='';document.getElementById('answer-key-container').innerHTML='';currentPaperData={mcq:[],short:[],long:[],notes:[]};customSections=[];manualState.selected.clear();document.getElementById('sel-count').innerText='0';lastGenMode=null;dupCount=0;layoutState.rtl=false;applyStyle();localStorage.removeItem('ef_draft');syncEmpty();renderManualList(true);updateTargetSelect();updAnalytics();toast('Cleared','info',1400);}} function shuffleArray(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;} function shuffleCurrentPaper(){showLoading(true);setTimeout(()=>{currentPaperData.mcq=shuffleArray([...currentPaperData.mcq]);currentPaperData.short=shuffleArray([...currentPaperData.short]);currentPaperData.long=shuffleArray([...currentPaperData.long]);customSections.forEach(s=>{s.qs=shuffleArray([...s.qs]);});refreshCurrentPaperView();showLoading(false);toast('Shuffled!','ok');},300);}
+async function addCustomSection(){const t=await ask("Section title",{input:"New Section"});if(t){customSections.push({id:"cust-"+Date.now(),title:t,qs:[]});refreshCurrentPaperView();updateTargetSelect();toast(`Section added`,'ok',2000);}} async function removeCustomSection(id){if(await ask("Delete this section?")){customSections=customSections.filter(s=>s.id!==id);refreshCurrentPaperView();updateTargetSelect();}} function updateTargetSelect(){const s=document.getElementById('target-section');s.innerHTML='<option value="auto">Auto</option>';customSections.forEach(x=>s.innerHTML+=`<option value="${x.id}">${x.title}</option>`);} async function resetPaper(){if(await ask("Start a new paper? The current one will be cleared.")){document.getElementById('questions-container').innerHTML='';document.getElementById('answer-key-container').innerHTML='';currentPaperData={mcq:[],short:[],long:[],notes:[]};customSections=[];manualState.selected.clear();document.getElementById('sel-count').innerText='0';lastGenMode=null;dupCount=0;layoutState.rtl=false;applyStyle();localStorage.removeItem('ef_draft');syncEmpty();renderManualList(true);updateTargetSelect();updAnalytics();toast('Cleared','info',1400);}} function shuffleArray(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;} function shuffleCurrentPaper(){showLoading(true);setTimeout(()=>{currentPaperData.mcq=shuffleArray([...currentPaperData.mcq]);currentPaperData.short=shuffleArray([...currentPaperData.short]);if(currentModel!=='pectaa')currentPaperData.long=shuffleArray([...currentPaperData.long]);customSections.forEach(s=>{s.qs=shuffleArray([...s.qs]);});refreshCurrentPaperView();showLoading(false);toast('Shuffled!','ok');},300);}
 function setTab(id){document.querySelectorAll('.tab-pnl').forEach(p=>p.classList.remove('act'));document.getElementById('panel-'+id).classList.add('act');document.querySelectorAll('.tab-bar button').forEach(b=>b.className='');document.getElementById('tab-'+id).className='ta';if(id==='manual')refreshManualFilters();}
 function toggleEdit(){if(isLocked){toast('Locked!','wn');return;}isEdit=!isEdit;document.body.classList.toggle('editing-active',isEdit);document.getElementById('edit-dot').className='edit-dot'+(isEdit?' on':'');document.querySelector('.edit-toggle-wrap').classList.toggle('active',isEdit);const b=document.getElementById('btn-inline-img');refreshCurrentPaperView();if(isEdit){b.style.display='inline-flex';toast('Edit mode ON','info');}else{b.style.display='none';if(window.renderMathInElement)renderMathInElement(document.getElementById('questions-container'),{delimiters:[{left:"$$",right:"$$",display:false},{left:"\\(",right:"\\)",display:false}]});}document.querySelectorAll('.editable').forEach(e=>e.contentEditable=isEdit);}
 function toggleKey(){const c=document.getElementById('answer-key-container');if(c.innerHTML!==''){c.innerHTML='';return;}const sH=(t,i)=>`<div style="font-weight:800;font-size:.88em;margin:16px 0 8px;background:#1e293b;color:#fff;padding:5px 10px;border-radius:5px;display:flex;align-items:center;gap:6px;text-transform:uppercase">${i} ${t}</div>`;let h=`<div style="margin-top:18px;border-top:2.5px solid #000;padding-top:12px"><h3 style="font-weight:900;text-align:center;text-transform:uppercase;margin-bottom:4px;font-size:1.1em">Answer Key</h3><div style="text-align:center;font-size:.78em;color:#6b7280;margin-bottom:14px">For teacher use only</div>`;if(currentPaperData.mcq.length>0){h+=sH('Multiple Choice Questions','◉');h+=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:5px 8px;margin-bottom:4px">`;currentPaperData.mcq.forEach((q,i)=>{h+=`<div style="border:1px solid #cbd5e1;border-radius:5px;padding:4px 6px;text-align:center;background:#f8fafc"><span style="color:#64748b;font-size:.78em;display:block">Q${i+1}</span><strong style="font-size:1.05em;color:#000">${q.Ans?String(q.Ans).trim():'—'}</strong></div>`;});h+=`</div>`;}if(currentPaperData.short.length>0){h+=sH('Short Questions','✎');h+=`<div style="display:flex;flex-direction:column;gap:10px">`;currentPaperData.short.forEach((q,i)=>{h+=`<div style="border:1px solid #e2e8f0;border-left:3px solid #2563eb;border-radius:0 6px 6px 0;padding:8px 12px;background:#f8fafc;break-inside:avoid;page-break-inside:avoid"><div style="font-size:.78em;font-weight:700;color:#2563eb;margin-bottom:4px;text-transform:uppercase">Q${i+1}</div><div style="font-size:.95em;line-height:1.65;color:#000">${q.Ans?q.Ans:'<em style="color:#94a3b8">No answer provided</em>'}</div></div>`;});h+=`</div>`;}if(currentPaperData.long.length>0){h+=sH('Long Questions','✍');h+=`<div style="display:flex;flex-direction:column;gap:14px">`;let li=1;for(let i=0;i<currentPaperData.long.length;i+=2){const qA=currentPaperData.long[i],qB=currentPaperData.long[i+1];h+=`<div style="border:1px solid #e2e8f0;border-radius:7px;overflow:hidden;break-inside:avoid;page-break-inside:avoid"><div style="background:#1e293b;color:#fff;font-weight:800;font-size:.82em;padding:5px 10px">Q${li}</div>`;if(qA)h+=`<div style="padding:9px 12px;border-bottom:${qB?'1px solid #e2e8f0':'none'};background:#fff"><div style="font-size:.78em;font-weight:700;color:#7c3aed;margin-bottom:5px">(a)</div><div style="font-size:.95em;line-height:1.7;color:#000">${qA.Ans?qA.Ans:'<em style="color:#94a3b8">No answer</em>'}</div></div>`;if(qB)h+=`<div style="padding:9px 12px;background:#fafafa"><div style="font-size:.78em;font-weight:700;color:#7c3aed;margin-bottom:5px">(b)</div><div style="font-size:.95em;line-height:1.7;color:#000">${qB.Ans?qB.Ans:'<em style="color:#94a3b8">No answer</em>'}</div></div>`;h+=`</div>`;li++;}h+=`</div>`;}customSections.forEach(s=>{if(s.qs.length>0){h+=sH(s.title,'▸');h+=`<div style="display:flex;flex-direction:column;gap:10px">`;s.qs.forEach((q,i)=>{h+=`<div style="border:1px solid #e2e8f0;border-left:3px solid #059669;border-radius:0 6px 6px 0;padding:8px 12px;background:#f8fafc;break-inside:avoid;page-break-inside:avoid"><div style="font-size:.78em;font-weight:700;color:#059669;margin-bottom:4px">Q${i+1}</div><div style="font-size:.95em;line-height:1.65;color:#000">${q.Ans?q.Ans:'<em style="color:#94a3b8">No answer</em>'}</div></div>`;});h+=`</div>`;}});h+=`</div>`;c.innerHTML=h;c.scrollIntoView({behavior:'smooth'});toast('Answer key generated','ok');}
@@ -779,7 +779,8 @@ function updateColState(type, isTwo){
   applyStyle();
 }
 
-function renderPaperModel(mcqs){
+function byUnit(a){const u=q=>parseInt(q.Unit,10)||99;if(a)a.sort((x,y)=>u(x)-u(y));}
+function renderPaperModel(mcqs){byUnit(mcqs);
   document.getElementById('ph-sub').innerText="Subject: "+subjectLabel();
   const con=document.getElementById('questions-container');
   let h='',qN=1;let seen=new Set();dupCount=0;
@@ -824,7 +825,7 @@ function renderPaperModel(mcqs){
   if(window.renderMathInElement&&!isEdit)renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:false},{left:"\\(",right:"\\)",display:false}]});updAnalytics();
 }
 
-function renderPectaaPaper(mcqs, shorts, longs){
+function renderPectaaPaper(mcqs, shorts, longs){byUnit(mcqs);byUnit(shorts);
   document.getElementById('ph-sub').innerText="Subject: "+subjectLabel();
   const con=document.getElementById('questions-container'); 
   const m=PAPER_MODELS.pectaa; let h='',qN=1;let seen=new Set();dupCount=0;
@@ -945,7 +946,7 @@ function generatePaper(mode){
   },200);
 }
 
-function renderPaper(data){
+function renderPaper(data){byUnit(data.mcq);byUnit(data.short);byUnit(data.long);
   document.getElementById('ph-sub').innerText="Subject: "+subjectLabel();
   const con=document.getElementById('questions-container');let h='';dupCount=0;
   if(data.notes&&data.notes.length>0){
@@ -1099,6 +1100,7 @@ function exportWord(){
   if(!footerEnabled)c.querySelector('#paper-footer-bar')?.remove();
   c.querySelectorAll('div[style*="dotted"]').forEach(e=>{e.textContent='____________________';e.removeAttribute('style');});
   c.querySelectorAll('.tick-circle').forEach(e=>e.remove());
+  [...c.querySelectorAll('.frac')].reverse().forEach(f=>{const k=f.children,t=document.createElement('span');t.innerHTML='<sup>'+k[0].innerHTML+'</sup>&frasl;<sub>'+k[2].innerHTML+'</sub>';f.replaceWith(t);});
   if(isTickMode)c.querySelectorAll('.correct-opt').forEach(e=>e.innerHTML='<b><u>'+e.innerHTML+'</u> ✓</b>');
   const table=(cells,n,extra='')=>{let t='<table width="100%" style="border-collapse:collapse'+extra+'">';for(let i=0;i<cells.length;i+=n)t+='<tr>'+cells.slice(i,i+n).map(x=>`<td width="${Math.floor(100/n)}%" valign="top">${x}</td>`).join('')+'</tr>';const d=document.createElement('div');d.innerHTML=t+'</table>';return d.firstChild;};
   c.querySelectorAll('.mcq-opts').forEach(o=>o.replaceWith(table([...o.children].map(x=>x.innerHTML),layoutState.cols.mcq===2?2:4)));
@@ -1316,7 +1318,7 @@ const mathDef=()=>({year:'2026',mcqM:1,sqM:3,partM:5,sqTry:10,lqTry:3,
 const SUBJ={
  science:{label:'General Science',key:'ef-scheme-v1',def:sciDef,rules:{"1": [["1.2 Energy flow", "energy flow|flow of energy|food chain|food web|trophic|producer|consumer|decomposer|herbivore|carnivore|omnivore|predator|prey"], ["1.2.2 Ecological pyramid", "pyramid"], ["1.2.3 Interdependence", "interdependen|interaction|mutualism|commensalism|parasit|symbio|competition|predation"], ["1.2.4 Imbalance", "imbalance|balance|overhunt|hunting|deforest|pollut|global warming|greenhouse|acid rain|ozone|CFC|chlorofluoro|extinct|smoke|overpopulat|climate|temperature of the earth|wildlife"]], "2": [["Types of neurons", "types? of neurons?|sensory neuron|motor neuron|relay|inter ?neuron|associative neuron|neurons which (decide|carry|take|receive)"], ["2.1.2 Peripheral nervous system", "peripheral|\\bPNS\\b|network of nerves|cranial|spinal nerves?|nerves? (arise|emerg|arising)|pairs of nerves|autonomic|somatic nervous"], ["2.1.3 Working model", "working model|model of the nervous"]], "3": [["3.2 Adaptation and variation", "adapt|cactus|camel"], ["3.3 Basis of heredity", "heredit|\\bgenes?\\b|genetic (material|information|unit)|chromosom|inherit|transmi|parents? to|offspring"], ["3.4 Watson and Crick DNA", "\\bDNA\\b|nucleotide|watson|crick|double helix|adenine|thymine|guanine|cytosine|deoxyribo|nitrogenous base"], ["3.5 Transmission of characters", "characters?\\b|characteristics?|traits?\\b"]], "4": [["4.2 Fermentation", "ferment|yeast|alcohol|vinegar|yoghurt|yogurt|cheese|bread"], ["4.3 Biotechnology products", "insulin|interferon|vaccine|antibiotic|penicillin|vitamin|endorphin|golden rice|bio[ -]?plastic|bio[ -]?fuel|biogas|biotechnological product|products? of biotech|enzyme|hormone|plasticizer"]], "5": [["5.2 First 18 elements", "first (18|eighteen|20)|atomic number (of|is|\\d)|electronic configuration of|symbol of|valence electrons? (of|in) (sodium|carbon|oxygen|neon|argon|chlorine|magnesium|alumin)|(protons?|electrons?|neutrons?|mass number|atomic mass|isotopes?).{0,40}(hydrogen|oxygen|carbon|sodium|neon|helium|magnesium|chlorine)|first (four )?elements?"], ["5.3 Malleability and ductility", "malleab|ductil|wires?\\b|thin sheets?|hammer"], ["Melting and boiling points", "melting|boiling"], ["Alloy formation", "alloy|brass|bronze|steel|solder"]], "6": [["6.1.1 Applications of reactions", "applications? of chemical|rust|corrosion|photosynthesis|respiration|digestion|cooking|baking|car engine|in daily life|torch|battery"], ["6.1.5 Types of reactions", "types? of (chemical )?reaction|(addition|decomposition|displacement|combination|neutrali[sz]ation|combustion|precipitation) reaction|example of (addition|decomposition|displacement|combination|combustion)|which type of reaction"], ["6.2.3 / 6.2.4 Importance of exo/endothermic", "importan(ce|t) of (exo|endo)|(uses?|importance) .{0,30}thermic"], ["Science project: toy car", "toy car|hydrogen (powered|car)|car powered"]], "7": [["7.4.1 pH", "\\bpH\\b"], ["7.5 Indicators", "indicator|turmeric|litmus|methyl orange|phenolphthalein|turmeric|red cabbage"]], "8": [["8.2 Floating and sinking / density", "float|sink|densit|buoyan|upthrust|ship|submarine"], ["8.4 Water pressure", "water (will )?(exert|pressure)|pressure (of|in) (the )?(water|liquid)|liquid pressure|hydrostatic|diver|\\bdam\\b|bottom of (the |a )?(tank|sea|lake)|depth|pressure of a liquid"], ["8.5 Hydraulic lift", "hydraulic|elevator|\\blift\\b|pascal.?s (law|principle)"]], "9": [["9.2.2 Regular and diffuse reflection", "diffused?\\b|regular reflection|irregular reflection"], ["9.3 Optical instruments (plane mirror)", "periscope|kaleidoscope"], ["9.4.3 Refraction in daily life", "pencil|appears? (bent|shallow|raised)|twinkl|mirage|rainbow|apparent depth|coin in|swimming pool"], ["Why objects have colours", "colou?r of (an )?object|have colou?rs|different colou?rs|white objects|black colou?r|appears? (red|green|blue|black|white)"], ["9.5.3 Images in concave/convex mirrors", "image.{0,60}(concave|convex) mirror|(concave|convex) mirror.{0,80}image|mirror can form an image"]], "10": [["10.6 Electrical safety", "fuse|circuit breaker|earth(ing)? wire|earthing|short[ -]circuit|overload|safety|precaution|insulat"], ["10.7 Uses of electromagnets", "uses? of (an )?electromagnet|electromagnets? (are|is) used|electric bell|crane|maglev|loud ?speaker|relay"]], "11": [["Project: bio-plastic", "bio[ -]?plastic|banana peel"], ["Project: solar cooker", "solar cooker"], ["Project: UPS / energy saver", "\\bUPS\\b|energy saver"], ["Project: wind turbine", "wind turbine|wind mill|windmill|wind (as|energy|power)|using wind"]], "12": [["12.1.3 Birth and death of a star", "birth|death|life ?(cycle|stage)|stage.{0,20}(life|star)|nebula|red giant|white dwarf|supernova|black hole|protostar|exhausts"], ["12.1.4 Neutron stars and pulsars", "neutron star|pulsar"], ["12.2 Space exploration", "space (exploration|station|shuttle|craft)|spacecraft|satellite|rocket|telescope|hubble|james webb|probe|ground (mission|station)|study of space|launch"], ["12.3 Astronauts", "astronaut|space ?suit|zero gravity|weightless"], ["12.5 Technologies from space", "technolog|memory foam|special foam|heat[- ]resistant|scratch"]]},
   names:['','Ecology','Human Nervous System','Heredity, Variation & Cell Division','Biotechnology','Periodic Table','Chemical Reactions','Acids, Bases & Salts','Force & Pressure','Reflection & Refraction','Electricity & Magnetism','Everyday Science','Our Universe']},
- math:{label:'Mathematics',key:'ef-scheme-math-v1',def:mathDef,
+ math:{label:'Mathematics',topics:[[], ["Rational Numbers", "Irrational Numbers", "Number Line", "Terminating Decimals", "Non-Terminating Decimals", "Recurring / Non-Recurring Decimals", "Real-life Problems (Fractions / Decimals)", "Properties of Real Numbers", "Absolute Value"], ["Significant Figures (S.F.)", "Decimal Places (d.p.)", "Rounding Off Numbers", "Real-life Problems involving Approximation"], ["Squares and Square Roots", "Cubes and Cube Roots", "Word Problems"], ["Set Notation and Expression", "Types of Sets", "Equal Sets", "Equivalent Sets", "Subsets", "Power Sets", "Union of Sets", "Intersection of Sets", "Difference of Sets", "Complement of Sets", "Venn Diagrams"], ["Direct Proportion", "Inverse Proportion", "Real-life Problems"], ["Currency Conversion", "Profit, Loss and Discount", "Percentage", "Mark-up", "Insurance", "Inheritance", "Partnership"], ["Arithmetic Sequences", "Geometric Sequences", "nth Term", "Real-life Problems"], ["Open and Closed Sentences", "Expressions and Equations", "Polynomials (Operations)", "Basic Formulas", "Factorization", "Base, Index and Exponent", "Scientific and Standard Notation", "Laws of Exponents"], ["Graph of Linear Equations", "Horizontal and Vertical Lines", "Finding the Value of x or y", "Slope", "Intercept", "Subject of the Formula", "Elimination Method", "Substitution Method", "Graphical Method", "Linear Inequalities"], ["Pythagoras Theorem", "Circle – Terms", "Arc Length", "Sector Area", "Pyramid (Volume / Surface Area)", "Sphere (Volume / Surface Area)", "Cone (Volume / Surface Area)", "Composite Shapes", "Area of a Square"], ["Congruent and Similar Shapes", "Congruent Triangles", "Construction of Triangles", "Construction of Quadrilaterals", "Angle and Line Bisectors", "Rotation", "Enlargement"], ["Discrete Data", "Continuous Data", "Line Graphs", "Bar Graphs", "Multiple Bar Graphs", "Pie Charts", "Frequency Distribution", "Mean", "Median", "Mode", "Real-life Problems"], ["Events", "AND Rule", "OR Rule", "Simple Probability Problems"]],key:'ef-scheme-math-v1',def:mathDef,
   names:['','Real Numbers','Estimation & Approximation','Square Roots & Cube Roots','Sets','Ratio, Rate & Proportion','Percentage & Financial Arithmetic','Number Sequence & Patterns','Expansion & Factorization','Linear Equations & Inequalities','Mensuration','Congruency, Construction & Transformation','Information Handling','Probability'],
   rules:{3:[['1.3 Square and cube roots (whole unit)','[\\s\\S]*']],
    6:[['1.6.7 Profit / markup examples','mark[- ]?up|borrow'],['1.6.8-9 Insurance','insur|premium'],['1.6.10 Partnership','partner'],['1.6.11 Inheritance','inherit']],
@@ -1338,13 +1340,25 @@ const plain=s=>String(s??'').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace
 const keyOf=q=>plain(q.Q).toLowerCase().replace(/\s+/g,' ').trim();
 function why(q){
   const u=unitNo(q),a=String(q.Ans||'').trim().toUpperCase();
-  const t=plain(q.Q)+(q.Type==='MCQ'&&'ABCD'.includes(a)&&a.length===1?' = '+plain(q[a]):'');
+  const t=plain(q.Q)+(q.Topic==='Composite Shapes'?' composite':'')+(q.Type==='MCQ'&&'ABCD'.includes(a)&&a.length===1?' = '+plain(q[a]):'');
   for(const [label,rx] of RULES[u]||[]) if(!S.off[u+'|'+label]&&new RegExp(rx,'i').test(t)) return label;
   const w=(S.words[u]||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
   const hit=w.find(x=>t.toLowerCase().includes(x));
   return hit?'Word: '+hit:'';
 }
 const excluded=q=>!S.keep[keyOf(q)]&&!!why(q);
+/* topics the teacher has unticked for this paper */
+const skipped=q=>!!S.skip?.[unitNo(q)+'|'+q.Topic];
+const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+function topicBox(){
+  const rows=NAMES.slice(1).map((name,i)=>{const u=i+1,all=DB.filter(q=>unitNo(q)===u);
+    const list=[...new Set([...(SUBJ[cur].topics?.[u]||[]),...all.map(q=>q.Topic).filter(Boolean)])];if(!list.length)return '';
+    const items=list.map(t=>{const qs=all.filter(q=>q.Topic===t),n=qs.filter(q=>!excluded(q)).length,key=u+'|'+t;
+      const note=n?`${n} question${n>1?'s':''}`:qs.length?'deleted from syllabus':'no questions in the bank';
+      return `<label class="sc-chk"><input type="checkbox" data-topic="${esc(key)}"${n&&!S.skip?.[key]?' checked':''}${n?'':' disabled'}><span>${esc(t)}<small>${note}</small></span></label>`;}).join('');
+    return `<details data-tu="${u}"><summary>${u}. ${esc(name)}</summary>${items}</details>`;}).join('');
+  return rows?`<div class="sc-box"><h4>Topics</h4><p>Untick a topic to leave it out of the paper.</p>${rows}</div>`:'';
+}
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 
 function applyModel(){const m=PAPER_MODELS.pectaa;m.mcqMarks=+S.mcqM;m.shortMarks=+S.sqM;m.longMarks=2*S.partM;m.shortAttempt=+S.sqTry||0;m.longAttempt=+S.lqTry||0;}
@@ -1353,7 +1367,7 @@ window.makeSchemePaper=function(){
   if(!DB.length){toast('Upload an Excel question bank first','wn',4000);return;}
   applyModel();
   const used=new Set(),miss=[];
-  const pool=(u,type)=>mix(getUniquePool(DB.filter(q=>unitNo(q)===u&&q.Type===type&&!excluded(q)))).filter(q=>!used.has(keyOf(q)));
+  const pool=(u,type)=>mix(getUniquePool(DB.filter(q=>unitNo(q)===u&&q.Type===type&&!excluded(q)))).filter(q=>!used.has(keyOf(q))&&!skipped(q));
   const take=(u,type,n,marks)=>{const p=pool(u,type).slice(0,n);p.forEach(q=>used.add(keyOf(q)));return p.map(q=>({...q,Marks:marks}));};
   const mcq=[],short=[],long=[];
   S.units.forEach((r,i)=>{const u=i+1;
@@ -1393,6 +1407,7 @@ function draw(){
   $('sc-body').innerHTML=
    `<label class="sc-f">Year<input type="text" value="${S.year}" data-k="year"></label>
     <div class="sc-box"><h4>Questions from each unit</h4><table><tr><th>Unit</th><th>MCQ</th><th>Short</th></tr>${S.units.map((r,i)=>`<tr class="${r.est?'est':''}"><td>${i+1}. ${NAMES[i+1]}</td><td>${num(r.mcq,`data-u="${i}" data-c="mcq"`)}</td><td>${num(r.sq,`data-u="${i}" data-c="sq"`)}</td></tr>`).join('')}</table></div>
+    ${topicBox()}
     <div class="sc-box"><h4>Long questions (units for parts a and b)</h4>${S.longs.map((p,i)=>`<div class="sc-long ${p[2]?'est':''}"><b>Q${i+3}</b><select data-l="${i}" data-c="0">${opt(p[0],1)}</select><select data-l="${i}" data-c="1">${opt(p[1],1)}</select><button data-del="${i}" title="Remove">×</button></div>`).join('')}<button class="sc-add" data-add="1">+ Long question</button></div>
     <div class="sc-box sc-grid">
       <label>MCQ marks${num(S.mcqM,'data-k="mcqM"')}</label><label>Short marks${num(S.sqM,'data-k="sqM"')}</label><label>Marks per part (a/b)${num(S.partM,'data-k="partM"')}</label>
@@ -1412,6 +1427,7 @@ function onChange(e){
   if(d.k)S[d.k]=d.k==='year'?t.value.replace(/[<>"&]/g,''):Math.max(0,+t.value||0);
   else if(d.u!==undefined){S.units[d.u][d.c]=Math.max(0,+t.value||0);S.units[d.u].est=0;t.closest('tr').className='';}
   else if(d.l!==undefined){S.longs[d.l][d.c]=t.value.includes('|')?t.value:+t.value;S.longs[d.l][2]=0;t.parentNode.classList.remove('est');}
+  else if(d.topic){S.skip=S.skip||{};t.checked?delete S.skip[d.topic]:S.skip[d.topic]=1;}
   else if(d.off){t.checked?delete S.off[d.off]:S.off[d.off]=1;}
   else if(d.w)S.words[d.w]=t.value;
   else if(d.keep!==undefined){const q=DB.find(x=>x.id==d.keep);t.checked?S.keep[keyOf(q)]=1:delete S.keep[keyOf(q)];}
@@ -1441,7 +1457,7 @@ const pick=id=>{load(id);$('sc-subject').value=id;$('sc-miss').hidden=true;apply
 $('sc-subject').value=cur;
 panel.addEventListener('change',e=>e.target.id==='sc-subject'?pick(e.target.value):onChange(e));panel.addEventListener('click',onClick);
 const oldTab=window.setTab;window.setTab=id=>{oldTab(id);if(id==='scheme')draw();};
-const oldReady=window.bankReady;window.bankReady=(...a)=>{oldReady(...a);const sub=String(DB[0]?.Sub||'');const id=/math/i.test(sub)?'math':/science/i.test(sub)?'science':cur;id!==cur?pick(id):summary();};
+const oldReady=window.bankReady;window.bankReady=(...a)=>{oldReady(...a);const sub=String(DB[0]?.Sub||'');const id=/math/i.test(sub)?'math':/science/i.test(sub)?'science':cur;id!==cur?pick(id):(draw(),summary());};
 const row=$('empty-state').querySelector('.row');
 if(row){const b=document.createElement('button');b.className='nb nb-primary';b.innerHTML='Generate PECTAA Paper';b.onclick=()=>makeSchemePaper();row.prepend(b);}
 applyModel();draw();
@@ -1456,6 +1472,7 @@ const $=id=>document.getElementById(id),pv=$('paper-view');
 const FONTS={"'Times New Roman',Tinos,serif":'Times New Roman',"Georgia,serif":'Georgia',"Arial,Helvetica,sans-serif":'Arial',"Verdana,sans-serif":'Verdana'};
 /* key: type, label, note, default / range */
 const UI=[
+['MCQ and Subjective',[['sep','check','Separate MCQ paper','On: subjective starts on a new page. Off: together']]],
 ['Page Setup',[['size','select','Page size',{A4:'A4 (210 × 297 mm)',Letter:'Letter (8.5 × 11 in)',Legal:'Legal (8.5 × 14 in)'}],['lines','check','Answer lines','Lines below short and long questions']]],
 ['MCQ Sheet',[['bubbles','check','Answer bubble grid','Circle-filling grid before the MCQs']]],
 ['Watermark',[['wm','check','Paper watermark','Faint logo or name behind every page']]],
@@ -1484,6 +1501,8 @@ function rules(){
 #paper-view .mcq-section .mcq-opts{border-top:1px solid #000!important;margin-top:2px!important}
 #paper-view .mcq-section .mcq-opt-span+.mcq-opt-span{border-left:1px solid #000!important;padding-left:5px!important}`);
   if(ST.layout==='box')r.push('#paper-view #header-container{border:2px solid #000!important;padding:8px 10px!important;border-radius:4px}');
+  r.push(`#paper-view.bfa-sep #ph-time,#paper-view.bfa-sep #ph-marks{display:none!important}.bfa-part{text-align:center;font-weight:800;font-size:.9em;margin-top:8px;border-top:1px solid #000;padding-top:4px}
+.bfa-split{break-before:page;page-break-before:always;column-span:all;margin:28px 0 12px}.bfa-wbr{display:none}@media print{.bfa-split{margin-top:0}}`);
   r.push(`.bfa-lines div{border-bottom:1px solid #999!important;height:24px}.bfa-omr{display:flex;flex-wrap:wrap;gap:3px 22px;border:1px solid #000;padding:6px 10px;margin:4px 0;font-size:11px}
 .bfa-omr span{white-space:nowrap}.bfa-omr *{word-break:keep-all!important;overflow-wrap:normal!important}.bfa-omr b{display:inline-block;width:2.4em}.bfa-omr i{display:inline-block;width:15px;height:15px;line-height:13px;border:1px solid #000;border-radius:50%;font-style:normal;font-size:9px;text-align:center;margin-left:4px}
 #paper-view{position:relative}#paper-view .bfa-wm{position:absolute;left:50%;top:480px;transform:translate(-50%,-50%);width:60%;pointer-events:none;z-index:2}
@@ -1507,7 +1526,7 @@ const watch=()=>obs.observe(pv,{childList:true,subtree:true,characterData:true})
 function decorate(){
   obs.disconnect();
   const has=hasPaper();fab.hidden=!has;
-  pv.querySelectorAll('.bfa-x').forEach(e=>e.remove());$('bfa-wm-print')?.remove();rules();
+  pv.querySelectorAll('.bfa-x').forEach(e=>e.remove());pv.classList.remove('bfa-sep');$('bfa-wm-print')?.remove();rules();
   if(!has){watch();return;}
   const head=$('header-container'),title=$('ph-school')&&$('ph-school').parentElement;
   if(title){
@@ -1522,8 +1541,28 @@ function decorate(){
   const mcq=$('wrap-mcq');
   if(ST.bubbles&&mcq){const n=mcq.querySelectorAll('.q-block').length;mcq.before(el('bfa-omr sec-full',Array.from({length:n},(_,i)=>`<span><b>${i+1}.</b>${'ABCD'.split('').map(c=>`<i>${c}</i>`).join('')}</span>`).join('')));}
   if(ST.lines){[['wrap-short',3],['wrap-long',8]].forEach(([id,n])=>$(id)&&$(id).querySelectorAll('.q-block').forEach(q=>q.appendChild(el('bfa-lines','<div></div>'.repeat(n)))));}
+  if(ST.sep)split(head);
   const fin=()=>{fitPaperToStage();watch();};
   if(ST.wm)watermark(()=>{pv.querySelectorAll('.bfa-wm').forEach(e=>e.remove());const i=document.createElement('img');i.className='bfa-x bfa-wm';i.alt='';i.src=wmURL;pv.appendChild(i);const p=i.cloneNode();p.className='';p.id='bfa-wm-print';$('bfa-wm-print')?.remove();document.body.prepend(p);fin();});else fin();
+}
+
+/* ── objective and subjective as separate papers ── */
+function split(head){
+  const box=$('questions-container'),mcq=$('wrap-mcq'),sub=$('wrap-short')||$('wrap-long');if(!head||!mcq||!sub)return;
+  let start=sub;while(start.parentNode!==box)start=start.parentNode;
+  /* go back over the part banner and section bar that belong to the subjective part */
+  while(start.previousElementSibling&&start.previousElementSibling.matches('.model-sec-bar,.model-part-banner,.sec-full:not(.bfa-omr)'))start=start.previousElementSibling;
+  const total=parseInt(($('ph-marks').textContent.match(/\d+/)||[])[0],10);
+  let obj=0;for(let e=mcq.previousElementSibling;e&&!obj;e=e.previousElementSibling)obj=+((e.textContent.match(/(\d+)\s*Marks\s*$/)||[])[1]||0);
+  const line=(name,marks,time)=>el('bfa-part',[name,marks>0&&'Marks: '+marks,time&&'Time: '+esc(time)].filter(Boolean).join(' &nbsp;·&nbsp; '));
+  const second=head.cloneNode(true);second.removeAttribute('id');second.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  second.querySelectorAll('.bfa-part,#ph-time').forEach(e=>e.remove());
+  [...second.querySelectorAll('span')].filter(e=>/^(Time|Marks):/.test(e.textContent.trim())).forEach(e=>e.remove());
+  second.appendChild(line('SUBJECTIVE PAPER',total-obj,ST.stime));
+  const page=el('bfa-split','<br class="bfa-wbr" clear="all" style="page-break-before:always">');page.appendChild(second);
+  box.insertBefore(page,start);
+  head.appendChild(line('OBJECTIVE PAPER',obj,ST.mtime));
+  pv.classList.add('bfa-sep');
 }
 
 /* ── settings button and panel ── */
